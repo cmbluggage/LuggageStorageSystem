@@ -9,14 +9,15 @@ import { DateTimePicker } from '@/components/booking/DateTimePicker';
 import { LocationSelector, type Location } from '@/components/booking/LocationSelector';
 import { PriceSummaryPanel } from '@/components/booking/PriceSummaryPanel';
 import { InsuranceToggle } from '@/components/booking/InsuranceToggle';
-import { SearchableCountrySelect, type CountryOption } from '@/components/booking/SearchableCountrySelect';
+import { SearchableCountrySelect } from '@/components/booking/SearchableCountrySelect';
+import { COUNTRY_OPTIONS } from '@/lib/countries';
 import { calculateGrandTotal } from '@/lib/pricing';
 import { parseBookingTime } from '@/lib/businessTime';
 import { TurnstileWidget } from '@/components/booking/TurnstileWidget';
 import { bookingTouchesAirport } from '@/lib/locations';
 import { DEFAULT_SETTINGS, type PublicSettings } from '@/lib/settings';
 import { notify } from '@/lib/toast';
-import { isValidPhoneNumber } from 'libphonenumber-js';
+import { isValidPhoneNumber, parsePhoneNumberFromString } from 'libphonenumber-js';
 import { User, Mail, FileText, Plane, AlertCircle, Phone, ShieldCheck } from 'lucide-react';
 
 /** Public settings shape returned by GET /api/settings. */
@@ -38,19 +39,6 @@ const FALLBACK_SETTINGS: PublicSettings = {
   hotel_location_label: DEFAULT_SETTINGS.hotel_location_label,
   hotel_location_address: DEFAULT_SETTINGS.hotel_location_address,
 };
-
-const COUNTRY_OPTIONS: CountryOption[] = [
-  { code: 'US', label: 'United States', value: '+1' },
-  { code: 'UK', label: 'United Kingdom', value: '+44' },
-  { code: 'AU', label: 'Australia', value: '+61' },
-  { code: 'IN', label: 'India', value: '+91' },
-  { code: 'LK', label: 'Sri Lanka', value: '+94' },
-  { code: 'AE', label: 'United Arab Emirates', value: '+971' },
-  { code: 'SG', label: 'Singapore', value: '+65' },
-  { code: 'MY', label: 'Malaysia', value: '+60' },
-  { code: 'MV', label: 'Maldives', value: '+960' },
-  { code: 'SA', label: 'Saudi Arabia', value: '+966' },
-];
 
 // ─── Step definitions ───────────────────────────────────────────────────────
 const STEP_TITLES = [
@@ -440,7 +428,10 @@ function BookingWizard() {
     }
 
     setBookingLoading(true);
-    const verifiedPhone = `${countryCode}${whatsappNo.replace(/\D/g, '')}`;
+    // Normalise to E.164 so a national-format entry like "06 12 34 56 78"
+    // under +33 is stored as +33612345678, not +330612345678.
+    const rawPhone = `${countryCode}${whatsappNo.replace(/\D/g, '')}`;
+    const verifiedPhone = parsePhoneNumberFromString(rawPhone)?.number ?? rawPhone;
 
     const calculatedBreakdown = calculateGrandTotal({
       tiers: itemTiers,
