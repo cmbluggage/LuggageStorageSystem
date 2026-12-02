@@ -466,7 +466,7 @@ create policy "Public can read active addon_services" on public.addon_services
 
 drop policy if exists "Public can read app_settings"   on public.app_settings;
 create policy "Public can read app_settings" on public.app_settings
-  for select using (true);
+  for select using (key <> 'booking_notify_email');
 
 -- No policies are defined for customers, bookings, booking_items,
 -- booking_addons or audit_log. With RLS enabled and no policy, anon
@@ -673,6 +673,20 @@ alter table public.locations
 
 comment on column public.locations.dropoff_display_name is 'Optional label shown for this location in the booking flow''s drop-off picker only. Falls back to name when null.';
 comment on column public.locations.pickup_display_name  is 'Optional label shown for this location in the booking flow''s pick-up picker only. Falls back to name when null.';
+
+-- Migration 011 — admin-configurable new booking notification recipients.
+insert into public.app_settings (key, value, value_type, label, description, category, min_value, max_value)
+values (
+  'booking_notify_email',
+  '""',
+  'string',
+  'New Booking Notification Emails',
+  'Comma-separated addresses for new booking alerts. Leave blank to use BOOKING_NOTIFY_EMAIL from Vercel, then EMAIL_FROM.',
+  'notifications',
+  null,
+  null
+)
+on conflict (key) do nothing;
 
 -- ================================================================
 -- END OF CONSOLIDATED SCHEMA

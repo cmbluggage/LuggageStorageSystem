@@ -34,6 +34,7 @@ export interface AppSettings {
   walkthrough_video_id: string;
   hotel_location_label: string;
   hotel_location_address: string;
+  booking_notify_email: string;
 }
 
 export const DEFAULT_SETTINGS: AppSettings = {
@@ -57,6 +58,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   walkthrough_video_id: 'xVaG8bPF06c',
   hotel_location_label: 'Hotel Thilon',
   hotel_location_address: 'Hotel Thilon, Katunayake, Sri Lanka',
+  booking_notify_email: '',
 };
 
 export const DEFAULT_SETTING_METADATA: Record<
@@ -211,6 +213,12 @@ export const DEFAULT_SETTING_METADATA: Record<
     category: 'content',
     value_type: 'string',
   },
+  booking_notify_email: {
+    label: 'New Booking Notification Emails',
+    description: 'Comma-separated addresses for new booking alerts. Leave blank to use BOOKING_NOTIFY_EMAIL from Vercel, then EMAIL_FROM.',
+    category: 'notifications',
+    value_type: 'string',
+  },
 };
 
 export function getDefaultSettingRows() {
@@ -256,6 +264,7 @@ function coerce<K extends SettingKey>(key: K, raw: unknown): AppSettings[K] {
   }
 
   // string
+  if (key === 'booking_notify_email' && typeof raw === 'string') return raw as AppSettings[K];
   if (typeof raw === 'string' && raw.trim()) return raw as AppSettings[K];
   return fallback;
 }

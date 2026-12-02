@@ -84,7 +84,14 @@ export async function PATCH(req: Request) {
         }
         default: {
           if (typeof raw !== 'string') throw badRequest(`"${row.label}" must be text.`);
-          if (!raw.trim()) throw badRequest(`"${row.label}" cannot be empty.`);
+          if (!raw.trim() && key !== 'booking_notify_email') throw badRequest(`"${row.label}" cannot be empty.`);
+          if (key === 'booking_notify_email') {
+            const addresses = raw.split(',').map((address) => address.trim()).filter(Boolean);
+            const invalid = addresses.find((address) => !/^[^\s@,]+@[^\s@,]+\.[^\s@,]+$/.test(address));
+            if (invalid) throw badRequest('Enter valid email addresses separated by commas.');
+            value = addresses.join(', ');
+            break;
+          }
           value = raw.trim();
         }
       }

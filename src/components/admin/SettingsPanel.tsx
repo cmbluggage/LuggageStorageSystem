@@ -21,12 +21,16 @@ import { RotateCcw } from 'lucide-react';
  * it appear here with no UI change.
  */
 
-const CATEGORY_ORDER = ['content', 'insurance', 'pricing', 'limits', 'currency', 'operations', 'support', 'security'];
+const CATEGORY_ORDER = ['content', 'notifications', 'insurance', 'pricing', 'limits', 'currency', 'operations', 'support', 'security'];
 
 const CATEGORY_COPY: Record<string, { title: string; description: string }> = {
   content: {
     title: 'Landing Page Content',
     description: "The walkthrough video and Hotel Thilon partner details shown on the public landing page's Locations section.",
+  },
+  notifications: {
+    title: 'Email Notifications',
+    description: 'Choose who receives an alert whenever a new booking is confirmed. Separate multiple email addresses with commas.',
   },
   insurance: {
     title: 'Insurance',

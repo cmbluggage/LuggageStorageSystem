@@ -10,6 +10,7 @@ import {
   newBookingStaffTemplate,
 } from '@/lib/emailTemplates';
 import type { BookingRecord } from '@/lib/db';
+import { getSettings } from '@/lib/settings';
 
 /**
  * Transactional email, real integration gated behind configuration — not a
@@ -175,16 +176,18 @@ export async function sendBookingConfirmedEmail(booking: BookingRecord): Promise
   return sendEmail({ to: booking.email, subject, html, bookingId: booking.id, template: 'booking_confirmed' });
 }
 
-/** BOOKING_NOTIFY_EMAIL (comma-separated), else the address in EMAIL_FROM. */
-function staffNotifyRecipients(): string[] {
-  const raw = process.env.BOOKING_NOTIFY_EMAIL || FROM_ADDRESS.match(/[^\s<>]+@[^\s<>]+/)?.[0] || '';
+/** Admin setting, then BOOKING_NOTIFY_EMAIL, then the sender address. */
+async function staffNotifyRecipients(): Promise<string[]> {
+  const configured = (await getSettings()).booking_notify_email;
+  const raw = configured || process.env.BOOKING_NOTIFY_EMAIL || FROM_ADDRESS.match(/[^\s<>]+@[^\s<>]+/)?.[0] || '';
   return raw.split(',').map((s) => s.trim()).filter((s) => s && !s.endsWith('@resend.dev'));
 }
 
 export async function sendNewBookingStaffEmail(booking: BookingRecord): Promise<void> {
   const { subject, html } = newBookingStaffTemplate(booking);
+  const recipients = await staffNotifyRecipients();
   await Promise.all(
-    staffNotifyRecipients().map((to) =>
+    recipients.map((to) =>
       sendEmail({ to, subject, html, bookingId: booking.id, template: 'staff_new_booking' }),
     ),
   );

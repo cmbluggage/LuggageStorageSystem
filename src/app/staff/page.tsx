@@ -12,7 +12,7 @@ import { PayLinkButton } from '@/components/admin/PayLinkButton';
 import { QrScanButton } from '@/components/staff/QrScanButton';
 import {
   Box, Plane, MapPin, LogOut, Briefcase, RefreshCw, Phone, MessageCircle,
-  Search, Clock, AlertTriangle, PackageCheck, CheckCircle2, User, FileText,
+  Search, Clock, AlertTriangle, PackageCheck, CheckCircle2, User, FileText, Mail,
   ChevronDown, ChevronRight, Shield, X, Pencil, SearchX,
 } from 'lucide-react';
 import type { BookingRecord } from '@/lib/db';
@@ -496,6 +496,7 @@ function TaskRow({
         <div className="px-4 pb-4 pt-3 border-t border-slate-100">
           <dl className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-2.5 text-xs mb-4">
             <Detail icon={<Phone className="w-3.5 h-3.5" />} label="Phone" value={booking.phone} mono />
+            <Detail icon={<Mail className="w-3.5 h-3.5" />} label="Customer email" value={booking.email || '—'} />
             <Detail icon={<User className="w-3.5 h-3.5" />} label="Reference" value={bookingRef(booking.id)} title={booking.id} mono />
             <Detail icon={<FileText className="w-3.5 h-3.5" />} label="Passport Number" value={booking.passportNo || '—'} mono />
             <Detail icon={<Plane className="w-3.5 h-3.5" />} label="Flight #" value={booking.flightNumber || '—'} />
@@ -504,8 +505,8 @@ function TaskRow({
               label="Insurance"
               value={booking.insuranceEnabled ? `Yes — ${formatUSD(booking.insuranceTotalUsd)}` : 'No'}
             />
-            <Detail icon={<Box className="w-3.5 h-3.5" />} label="Drop-off site" value={booking.dropoffLocationName} />
-            <Detail icon={<Box className="w-3.5 h-3.5" />} label="Pick-up site" value={booking.pickupLocationName} />
+            <Detail icon={<Box className="w-3.5 h-3.5" />} label="Drop-off" value={`${booking.dropoffLocationName} · ${formatScheduleTime(booking.dropoffTime)}`} />
+            <Detail icon={<MapPin className="w-3.5 h-3.5" />} label="Pick-up" value={`${booking.pickupLocationName} · ${formatScheduleTime(booking.pickupTime)}`} />
             <Detail
               icon={<Clock className="w-3.5 h-3.5" />}
               label="Payment"
@@ -620,8 +621,9 @@ function SearchResultRow({
             <Detail icon={<User className="w-3.5 h-3.5" />} label="Reference" value={bookingRef(booking.id)} title={booking.id} mono />
             <Detail icon={<FileText className="w-3.5 h-3.5" />} label="Passport Number" value={booking.passportNo || '—'} mono />
             <Detail icon={<Plane className="w-3.5 h-3.5" />} label="Flight #" value={booking.flightNumber || '—'} />
-            <Detail icon={<Box className="w-3.5 h-3.5" />} label="Drop-off" value={`${booking.dropoffLocationName} · ${new Date(booking.dropoffTime).toLocaleString('en-GB', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })}`} />
-            <Detail icon={<MapPin className="w-3.5 h-3.5" />} label="Pick-up" value={`${booking.pickupLocationName} · ${new Date(booking.pickupTime).toLocaleString('en-GB', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })}`} />
+            <Detail icon={<Mail className="w-3.5 h-3.5" />} label="Customer email" value={booking.email || '—'} />
+            <Detail icon={<Box className="w-3.5 h-3.5" />} label="Drop-off" value={`${booking.dropoffLocationName} · ${formatScheduleTime(booking.dropoffTime)}`} />
+            <Detail icon={<MapPin className="w-3.5 h-3.5" />} label="Pick-up" value={`${booking.pickupLocationName} · ${formatScheduleTime(booking.pickupTime)}`} />
             <Detail icon={<Clock className="w-3.5 h-3.5" />} label="Payment" value={paymentSummary(booking)} />
             <Detail icon={<Shield className="w-3.5 h-3.5" />} label="Insurance" value={booking.insuranceEnabled ? `Yes — ${formatUSD(booking.insuranceTotalUsd)}` : 'No'} />
           </dl>
@@ -670,6 +672,17 @@ function paymentSummary(booking: BookingRecord): string {
     return `${method} — ${formatUSD(booking.balanceDueUsd)} due (${formatUSD(booking.amountPaidUsd)} paid of ${formatUSD(booking.grandTotalUsd)})`;
   }
   return `${method} — ${formatUSD(booking.grandTotalUsd)} due`;
+}
+
+function formatScheduleTime(value: string): string {
+  const hasTime = value.includes('T');
+  return parseBookingTime(value).toLocaleString('en-GB', {
+    timeZone: 'Asia/Colombo',
+    day: '2-digit',
+    month: 'short',
+    year: 'numeric',
+    ...(hasTime ? { hour: '2-digit', minute: '2-digit' } : {}),
+  });
 }
 
 function Detail({
