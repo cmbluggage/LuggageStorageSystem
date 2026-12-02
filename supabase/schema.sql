@@ -170,6 +170,7 @@ create table if not exists public.staff (
   user_id    uuid not null unique references auth.users(id) on delete cascade,
   role       text not null default 'staff' check (role in ('staff', 'superadmin')),
   full_name  text not null,
+  is_active  boolean not null default true,
   created_at timestamptz not null default now()
 );
 
@@ -687,6 +688,10 @@ values (
   null
 )
 on conflict (key) do nothing;
+
+-- Migration 012 — allow staff accounts to be disabled without deleting
+-- historical cash collection and payment references.
+alter table public.staff add column if not exists is_active boolean not null default true;
 
 -- ================================================================
 -- END OF CONSOLIDATED SCHEMA

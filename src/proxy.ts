@@ -41,17 +41,20 @@ export async function proxy(request: NextRequest) {
     return NextResponse.redirect(url);
   }
 
-  // Read role from JWT app_metadata or user_metadata with admin email fallback
-  const appMeta = claims['app_metadata'] as Record<string, unknown> | undefined;
-  const userMeta = claims['user_metadata'] as Record<string, unknown> | undefined;
-  const email = claims['email'] as string | undefined;
+  const userId = claims['sub'] as string | undefined;
+  const { data: profile, error } = await supabase
+    .from('staff')
+    .select('role, is_active')
+    .eq('user_id', userId ?? '')
+    .maybeSingle();
 
-  const role =
-    (appMeta?.['role'] as string | undefined) ??
-    (userMeta?.['role'] as string | undefined) ??
-    (email === 'admin@stowaway.lk' ? 'superadmin' : 'staff');
+  if (error || !profile || !profile.is_active) {
+    const url = request.nextUrl.clone();
+    url.pathname = '/login';
+    return NextResponse.redirect(url);
+  }
 
-  if (pathname.startsWith('/admin') && role !== 'superadmin') {
+  if (pathname.startsWith('/admin') && profile.role !== 'superadmin') {
     return NextResponse.redirect(new URL('/staff', request.url));
   }
 

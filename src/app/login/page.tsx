@@ -41,20 +41,23 @@ export default function LoginPage() {
 
       notify.success('Signed in successfully! Redirecting...');
 
-      // Determine role from app_metadata, user_metadata, staff query, or email fallback
+      // The managed staff roster is the authority for portal access and role.
       const { data: staff } = await supabase
         .from('staff')
-        .select('role')
+        .select('role, is_active')
         .eq('user_id', data.user.id)
         .maybeSingle();
 
-      const appRole  = (data.user.app_metadata as Record<string, unknown> | undefined)?.role as string | undefined;
-      const userRole = (data.user.user_metadata as Record<string, unknown> | undefined)?.role as string | undefined;
-      const staffRole = (staff as { role?: string } | null)?.role;
-      const isEmailAdmin = data.user.email?.toLowerCase() === 'admin@stowaway.lk';
+      if (!staff?.is_active) {
+        await supabase.auth.signOut();
+        const msg = 'This account does not have active staff access. Contact a SuperAdmin.';
+        setError(msg);
+        notify.error(msg);
+        setLoading(false);
+        return;
+      }
 
-      const role = appRole || userRole || staffRole || (isEmailAdmin ? 'superadmin' : 'staff');
-      window.location.href = role === 'superadmin' ? '/admin' : '/staff';
+      window.location.href = staff.role === 'superadmin' ? '/admin' : '/staff';
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : 'Authentication failed.';
       setError(msg);

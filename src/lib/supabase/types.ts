@@ -254,6 +254,7 @@ export interface Database {
           user_id: string;
           role: 'staff' | 'superadmin';
           full_name: string;
+          is_active: boolean;
           created_at: string;
         };
         Insert: Omit<Database['public']['Tables']['staff']['Row'], 'id' | 'created_at'> & { id?: string };

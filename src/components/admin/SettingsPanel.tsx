@@ -29,7 +29,7 @@ const CATEGORY_COPY: Record<string, { title: string; description: string }> = {
     description: "The walkthrough video and Hotel Thilon partner details shown on the public landing page's Locations section.",
   },
   notifications: {
-    title: 'Email Notifications',
+    title: 'Notifications',
     description: 'Choose who receives an alert whenever a new booking is confirmed. Separate multiple email addresses with commas.',
   },
   insurance: {
@@ -171,7 +171,11 @@ export function SettingsPanel() {
       <ErrorBanner message={error} onDismiss={() => setError('')} />
 
       {grouped.map(([category, items]) => {
-        const copy = CATEGORY_COPY[category] ?? { title: category, description: '' };
+        const normalizedCategory = category.trim().toLowerCase();
+        const copy = CATEGORY_COPY[normalizedCategory] ?? {
+          title: category.replace(/[_-]+/g, ' ').replace(/\b\w/g, (letter) => letter.toUpperCase()),
+          description: '',
+        };
         return (
           <Section key={category} title={copy.title} description={copy.description}>
             <div className="flex flex-col divide-y divide-slate-100">

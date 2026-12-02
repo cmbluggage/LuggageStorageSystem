@@ -18,21 +18,6 @@ export interface Actor {
   role: StaffRole;
 }
 
-const ADMIN_FALLBACK_EMAIL = 'admin@stowaway.lk';
-
-function resolveRole(claims: Record<string, unknown>): StaffRole {
-  const appMeta = claims['app_metadata'] as Record<string, unknown> | undefined;
-  const userMeta = claims['user_metadata'] as Record<string, unknown> | undefined;
-  const email = claims['email'] as string | undefined;
-
-  const raw =
-    (appMeta?.['role'] as string | undefined) ??
-    (userMeta?.['role'] as string | undefined) ??
-    (email === ADMIN_FALLBACK_EMAIL ? 'superadmin' : 'staff');
-
-  return raw === 'superadmin' ? 'superadmin' : 'staff';
-}
-
 /** Resolve the signed-in portal user, or null when unauthenticated. */
 export async function getActor(): Promise<Actor | null> {
   try {
@@ -45,7 +30,17 @@ export async function getActor(): Promise<Actor | null> {
     const email = (claims['email'] as string | undefined) ?? '';
     if (!userId) return null;
 
-    return { userId, email, role: resolveRole(claims) };
+    // The staff table is the access-control source of truth. This check
+    // makes account deactivation effective immediately, even for existing
+    // JWTs, and ignores user-editable JWT metadata for role assignment.
+    const { data: profile, error } = await supabase
+      .from('staff')
+      .select('role, is_active')
+      .eq('user_id', userId)
+      .maybeSingle();
+    if (error || !profile || !profile.is_active) return null;
+
+    return { userId, email, role: profile.role };
   } catch {
     return null;
   }

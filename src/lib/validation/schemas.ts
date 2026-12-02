@@ -245,6 +245,16 @@ export const settingsUpdateSchema = z.object({
     .refine((o) => Object.keys(o).length <= 50, 'Too many settings in one request.'),
 });
 
+export const createStaffUserSchema = z.object({
+  email: z.email().max(254).transform((value) => value.trim().toLowerCase()),
+  fullName: z.string().trim().min(2).max(120),
+  password: z.string().min(12).max(72),
+});
+
+export const staffUserActiveSchema = z.object({
+  active: z.boolean(),
+});
+
 // ── Helper ───────────────────────────────────────────────────────
 
 /**

@@ -61,6 +61,31 @@ export const settingsApi = {
     }),
 };
 
+// ── Staff accounts ───────────────────────────────────────────────
+
+export interface ManagedUser {
+  id: string;
+  email: string;
+  fullName: string;
+  role: 'staff' | 'superadmin';
+  active: boolean;
+  createdAt: string;
+}
+
+export const usersApi = {
+  list: () => request<{ users: ManagedUser[] }>('/api/admin/users'),
+  create: (input: { email: string; fullName: string; password: string }) =>
+    request<{ created: string }>('/api/admin/users', {
+      method: 'POST',
+      body: JSON.stringify(input),
+    }),
+  setActive: (id: string, active: boolean) =>
+    request<{ userId: string; active: boolean }>(`/api/admin/users/${encodeURIComponent(id)}`, {
+      method: 'PATCH',
+      body: JSON.stringify({ active }),
+    }),
+};
+
 // ── Catalog ──────────────────────────────────────────────────────
 
 function catalogApi<Row, Create, Update>(path: string, key: string) {

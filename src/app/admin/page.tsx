@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { createClient } from '@/lib/supabase/client';
 import { formatUSD } from '@/lib/currency';
 import { SettingsPanel } from '@/components/admin/SettingsPanel';
@@ -9,11 +9,12 @@ import { TimeSlotsPanel } from '@/components/admin/TimeSlotsPanel';
 import { BookingsPanel } from '@/components/admin/BookingsPanel';
 import { PaymentsPanel } from '@/components/admin/PaymentsPanel';
 import { AuditPanel } from '@/components/admin/AuditPanel';
+import { UsersPanel } from '@/components/admin/UsersPanel';
 import { itemTiersApi, locationsApi, addonsApi } from '@/lib/admin/api';
 import type { ItemTierRow, LocationRow, AddonRow } from '@/lib/supabase/types';
 import {
   Luggage, MapPin, Plane, Clock, LogOut, ShieldCheck,
-  SlidersHorizontal, ClipboardList, ScrollText, Menu, X, Wallet,
+  SlidersHorizontal, ClipboardList, ScrollText, Menu, X, Wallet, UsersRound,
 } from 'lucide-react';
 
 /**
@@ -26,7 +27,7 @@ import {
  * API, and every business value is editable under Settings.
  */
 
-type AdminTab = 'bookings' | 'payments' | 'item-tiers' | 'addons' | 'locations' | 'time-slots' | 'settings' | 'audit-log';
+type AdminTab = 'bookings' | 'payments' | 'item-tiers' | 'addons' | 'locations' | 'time-slots' | 'settings' | 'audit-log' | 'users';
 
 /**
  * Grouped the way a business owner actually thinks about the operation,
@@ -42,6 +43,7 @@ const TABS: { id: AdminTab; label: string; icon: React.ReactNode; group: string 
   { id: 'locations',  label: 'Locations',         icon: <MapPin className="w-4 h-4" />,           group: 'Locations & Schedule' },
   { id: 'time-slots', label: 'Operating Hours',   icon: <Clock className="w-4 h-4" />,            group: 'Locations & Schedule' },
   { id: 'settings',   label: 'Business Settings', icon: <SlidersHorizontal className="w-4 h-4" />, group: 'Business Rules' },
+  { id: 'users',      label: 'Team Members',      icon: <UsersRound className="w-4 h-4" />,        group: 'Team & Access' },
   { id: 'audit-log',  label: 'Audit Log',         icon: <ScrollText className="w-4 h-4" />,       group: 'Records' },
 ];
 
@@ -109,6 +111,15 @@ const ADDON_FIELDS: FieldDef<AddonRow>[] = [
 export default function AdminPanel() {
   const [tab, setTab] = useState<AdminTab>('bookings');
   const [navOpen, setNavOpen] = useState(false);
+  const [currentUserId, setCurrentUserId] = useState('');
+
+  useEffect(() => {
+    let active = true;
+    void createClient().auth.getUser().then(({ data }) => {
+      if (active) setCurrentUserId(data.user?.id ?? '');
+    });
+    return () => { active = false; };
+  }, []);
 
   const handleSignOut = async () => {
     await createClient().auth.signOut();
@@ -196,6 +207,7 @@ export default function AdminPanel() {
 
         <main className="flex-1 min-w-0" id="admin-main">
           {tab === 'settings' && <SettingsPanel />}
+          {tab === 'users' && <UsersPanel currentUserId={currentUserId} />}
 
           {tab === 'item-tiers' && (
             <CatalogEditor<ItemTierRow>
